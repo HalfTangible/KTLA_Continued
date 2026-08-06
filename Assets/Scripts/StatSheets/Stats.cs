@@ -13,6 +13,7 @@ public class Stats : MonoBehaviour
     public UnityEngine.Rendering.Universal.Light2D glow;
     public bool penalized;
     public float currentSpeed;
+    
 
     // Start is called before the first frame update
     void Start()
