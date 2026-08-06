@@ -47,22 +47,22 @@ public class EnemyController : MonoBehaviour
             //UnityEngine.Debug.Log("Move toward player");
         }
     }
-    /*
-    void OnTriggerEnter2D(Collider2D hitInfo)
+
+
+    void FixedUpdate()
     {
-        UnityEngine.Debug.Log("OnTriggerEnter2D (EnemyController)");
-        PlayerStats player = hitInfo.GetComponent<PlayerStats>();
-
-        if (player != null && iframes <= 0)
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
         {
-            player.takeDamage(damage);
-            iframes = 3f; //Hurts when hitting, but can only hit the player every three seconds.
+            
+            if (rb.velocity.magnitude > 8f)
+            {
+                rb.velocity = rb.velocity.normalized * 8f;
+            }
         }
+    }
 
 
-    }*/
-
-    
     void OnCollisionEnter2D(Collision2D collision)
     {
         PlayerStats player = collision.gameObject.GetComponent<PlayerStats>();
