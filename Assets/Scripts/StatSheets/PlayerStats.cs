@@ -75,7 +75,11 @@ public class PlayerStats : Stats
 
     void GameOver()
     {
-        gameOverScreen.SetActive(true);
+        WaveManager wm = FindObjectOfType<WaveManager>();
+        if(wm != null)
+        {
+            wm.EndGame();
+        }
     }
 
 }

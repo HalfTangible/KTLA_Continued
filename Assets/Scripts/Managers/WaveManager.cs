@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class WaveManager : MonoBehaviour
 {
+    public static int FinalScore;
+    public static int FinalHighScore;
+    public static bool IfNewHighScore;
+
     [Header("Enemy Setup")]
     public GameObject enemyPrefab;               // Drag your red hexagon enemy prefab here
     public Transform[] spawnPoints;              // Optional: empty GameObjects placed around the map
@@ -24,14 +28,14 @@ public class WaveManager : MonoBehaviour
     public TMPro.TextMeshProUGUI waveText;
     public TMPro.TextMeshProUGUI enemiesLeftText;
     public TMPro.TextMeshProUGUI scoreText;
-    public TMPro.TextMeshProUGUI finalScoreText;
-    public TMPro.TextMeshProUGUI highScoreText;
 
     private bool isSpawning = false;
     private bool newHighScore = false;
 
     void Start()
     {
+        currentScore = 0;
+        currentWave = 0;
         // Start the first wave after a short delay
         StartCoroutine(StartNextWave());
     }
@@ -157,4 +161,14 @@ public class WaveManager : MonoBehaviour
         Vector2 fallback = Random.insideUnitCircle.normalized * (spawnRadius + 5f);
         return player.transform.position + new Vector3(fallback.x, fallback.y, 0f);
     }
+
+    public void EndGame()
+    {
+        WaveManager.FinalHighScore = highScore;
+        WaveManager.FinalScore = currentScore;
+        WaveManager.IfNewHighScore = newHighScore;
+        SceneManager.LoadScene("DefeatScreen");
+    }
+
+
 }
