@@ -84,6 +84,7 @@ public class PlayerStats : Stats
     void GameOver()
     {
         Time.timeScale = 0f;
+        PauseMenu.DismissForGameOver();
 
         Rigidbody2D body = GetComponent<Rigidbody2D>();
         if (body != null)
