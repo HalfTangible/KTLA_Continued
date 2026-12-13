@@ -17,6 +17,9 @@ public class MoveIndicator : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f)
+            return;
+
         if (playerPos == null)
             return;
 

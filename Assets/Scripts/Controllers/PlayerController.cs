@@ -29,6 +29,17 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (player == null)
+            player = GetComponent<PlayerStats>();
+
+        if (GameplayFrozen())
+        {
+            moveDirection = Vector2.zero;
+            if (rb != null)
+                rb.velocity = Vector2.zero;
+            return;
+        }
+
         // === MOVEMENT INPUT ===
         float moveX = Input.GetAxisRaw("Horizontal");
         float moveY = Input.GetAxisRaw("Vertical");
@@ -70,6 +81,12 @@ public class PlayerController : MonoBehaviour
         if (rb == null)
             return;
 
+        if (GameplayFrozen())
+        {
+            rb.velocity = Vector2.zero;
+            return;
+        }
+
         float speed = moveSpeed;
         if (player != null)
             speed = player.EffectiveSpeed(moveSpeed);
@@ -87,5 +104,13 @@ public class PlayerController : MonoBehaviour
 
         Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
         Instantiate(bolt, spawnPos, transform.rotation);
+    }
+
+    bool GameplayFrozen()
+    {
+        if (Time.timeScale <= 0f)
+            return true;
+
+        return player != null && (player.IsDead || player.currentHealth <= 0f);
     }
 }
