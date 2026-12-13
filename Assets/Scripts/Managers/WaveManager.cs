@@ -29,11 +29,19 @@ public class WaveManager : MonoBehaviour
 
     private bool isSpawning = false;
     private bool newHighScore = false;
+    private GameObject player;
 
     void Start()
     {
+        ResolvePlayer();
         // Start the first wave after a short delay
         StartCoroutine(StartNextWave());
+    }
+
+    void ResolvePlayer()
+    {
+        if (player == null)
+            player = GameObject.Find("Player");
     }
 
     void UpdateUI()
@@ -91,8 +99,6 @@ public class WaveManager : MonoBehaviour
         isSpawning = true;
         currentWave++;
 
-        Debug.Log($"=== WAVE {currentWave} ===");
-
         // Wait a moment before spawning
         yield return new WaitForSeconds(timeBetweenWaves);
 
@@ -126,7 +132,7 @@ public class WaveManager : MonoBehaviour
 
     Vector3 GetSafeSpawnPosition()
     {
-        GameObject player = GameObject.Find("Player");
+        ResolvePlayer();
         if (player == null) return Vector3.zero;
 
         float minDistance = 8f;
@@ -139,6 +145,9 @@ public class WaveManager : MonoBehaviour
             if (spawnPoints != null && spawnPoints.Length > 0)
             {
                 Transform point = spawnPoints[Random.Range(0, spawnPoints.Length)];
+                if (point == null)
+                    continue;
+
                 candidate = point.position;
             }
             else

@@ -1,82 +1,109 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyController : MonoBehaviour
 {
-
     public GameObject player;
     public Vector3 playerPos;
-    public float iframes;
-    public float damage;
-    public float speed;
+    public float iframes = 3f;
+    public float damage = 3f;
+    public float speed = 4f;
     public float step;
-    public float aggroDistance;
+    public float aggroDistance = 10f;
 
-    // Start is called before the first frame update
+    const float MaxPhysicsSpeed = 8f;
+
+    Rigidbody2D rb;
+
+    void Reset()
+    {
+        iframes = 3f;
+        damage = 3f;
+        speed = 4f;
+        aggroDistance = 10f;
+    }
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
     void Start()
     {
-        damage = 3;
-        iframes = 3; //Let the camera come down
-        player = GameObject.Find("Player");
-        speed = 4f;
-        aggroDistance = 10;
+        ResolvePlayer();
     }
 
-    // Update is called once per frame
+    void ResolvePlayer()
+    {
+        if (player == null)
+            player = GameObject.Find("Player");
+    }
+
     void Update()
     {
-
-        playerPos = player.transform.position;
-
-        if (iframes > 0)
-        {
-            //Need some indication that it can't hurt you right now
+        // Spawn grace and post-hit cooldown. Kept on Update so it stays
+        // in real time rather than physics steps.
+        if (iframes > 0f)
             iframes -= Time.deltaTime;
-            //Move away from player
-            //Vector3 direction = this.transform.position - playerPos; //Should be away from.
-            transform.position = Vector3.MoveTowards(transform.position, playerPos, -step);
-            //UnityEngine.Debug.Log("Move away from player");
 
-        }
-        else if (Vector3.Distance(playerPos, this.transform.position) < aggroDistance)
-        {
-            step = speed * Time.deltaTime;
-            //Move towards player
-            transform.position = Vector3.MoveTowards(transform.position, playerPos, step);
-            //UnityEngine.Debug.Log("Move toward player");
-        }
+        ResolvePlayer();
+        if (player != null)
+            playerPos = player.transform.position;
     }
-
 
     void FixedUpdate()
     {
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-        {
-            
-            if (rb.velocity.magnitude > 8f)
-            {
-                rb.velocity = rb.velocity.normalized * 8f;
-            }
-        }
-    }
+        if (rb == null)
+            return;
 
+        ResolvePlayer();
+        if (player == null)
+        {
+            rb.velocity = Vector2.zero;
+            return;
+        }
+
+        Vector2 target = player.transform.position;
+        Vector2 offset = target - rb.position;
+        float distance = offset.magnitude;
+
+        // step stays 0 until the enemy has chased, so the opening iframe
+        // window holds still. After a hit, retreat uses that last chase step.
+        float signedSpeed = 0f;
+        if (iframes > 0f)
+        {
+            if (Time.fixedDeltaTime > 0f)
+                signedSpeed = -step / Time.fixedDeltaTime;
+        }
+        else if (distance < aggroDistance)
+        {
+            step = speed * Time.fixedDeltaTime;
+            signedSpeed = speed;
+        }
+
+        Vector2 velocity = Vector2.zero;
+        if (Mathf.Abs(signedSpeed) > 0.0001f && distance > 0.0001f)
+            velocity = (offset / distance) * signedSpeed;
+
+        // Drag is applied in the physics step as v / (1 + drag * dt).
+        // Scale the commanded velocity so the inspector speed is the speed
+        // that actually remains after that step.
+        if (rb.drag > 0f)
+            velocity *= 1f + rb.drag * Time.fixedDeltaTime;
+
+        if (velocity.sqrMagnitude > MaxPhysicsSpeed * MaxPhysicsSpeed)
+            velocity = velocity.normalized * MaxPhysicsSpeed;
+
+        rb.velocity = velocity;
+    }
 
     void OnCollisionEnter2D(Collision2D collision)
     {
-        PlayerStats player = collision.gameObject.GetComponent<PlayerStats>();
+        PlayerStats playerStats = collision.gameObject.GetComponent<PlayerStats>();
 
-        //UnityEngine.Debug.Log("OnCollisionEnter");
-        
-        if(player && iframes <= 0)
+        if (playerStats && iframes <= 0f)
         {
-            //UnityEngine.Debug.Log("OnCollisionEnter: do damage");
-            player.takeDamage(damage);
+            playerStats.takeDamage(damage);
             iframes = 3f; //Hurts when hitting, but can only hit the player every three seconds.
         }
     }
-
-    
-
 }

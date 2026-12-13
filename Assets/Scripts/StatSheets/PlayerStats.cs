@@ -1,59 +1,68 @@
-using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
 using UnityEngine;
 
 public class PlayerStats : Stats
 {
-
-    public float speedPenalty;
+    [Tooltip("Subtracted from movement speed while energy is low. 0 disables the slowdown. PlayerController.moveSpeed is the base when Speed on this sheet is 0.")]
+    public float speedPenalty = 3f;
     public GameObject gameOverScreen;
+
+    void Reset()
+    {
+        maxHealth = 15f;
+        currentHealth = maxHealth;
+        energy = 100f;
+        killable = true;
+        speedPenalty = 3f;
+    }
 
     void Start()
     {
-        maxHealth = 15;
-        currentHealth = maxHealth;
-        energy = 100;
-        glow = this.GetComponent<UnityEngine.Rendering.Universal.Light2D>();
-        gameOverScreen = GameObject.Find("Game Over Screen");
-        gameOverScreen.SetActive(false);
+        if (glow == null)
+            glow = GetComponent<UnityEngine.Rendering.Universal.Light2D>();
+
+        if (gameOverScreen == null)
+            gameOverScreen = GameObject.Find("Game Over Screen");
+
+        if (gameOverScreen != null)
+            gameOverScreen.SetActive(false);
     }
 
     public override void Update()
     {
-        glow.intensity = energy * .01f; //The more energy you spend, the weaker your light becomes, but the more you gain, the brighter you shine.
-        glow.falloffIntensity = 1 - (.6f * (currentHealth/maxHealth)); //As you get more injured, the falloff strength of the light increases.
+        if (isDead)
+            return;
+
+        if (glow != null)
+        {
+            glow.intensity = energy * .01f; //The more energy you spend, the weaker your light becomes, but the more you gain, the brighter you shine.
+            if (maxHealth > 0f)
+                glow.falloffIntensity = 1f - (.6f * (currentHealth / maxHealth)); //As you get more injured, the falloff strength of the light increases.
+        }
 
         CheckEnergy();
 
-        if (currentHealth <= 0)
-        {
+        if (currentHealth <= 0f)
             ThisDies();
-        }
     }
 
     public override void ThisDies()
     {
+        if (isDead)
+            return;
 
-        //Game over screen.
-        //Needs to override to prevent player from being destroyed?
+        isDead = true;
         GameOver();
-
-
     }
 
-    public override void CheckEnergy(){
+    // Base speed comes from this sheet when it is set. Otherwise the caller
+    // passes PlayerController.moveSpeed so that inspector tuning is kept.
+    public float EffectiveSpeed(float fallbackBaseSpeed)
+    {
+        CheckEnergy();
 
-        base.CheckEnergy();
-        if (penalized)
-        {
-            currentSpeed = speed - speedPenalty;
-        }
-        else
-        {
-            currentSpeed = speed;
-        }
-
+        float baseSpeed = speed > 0f ? speed : fallbackBaseSpeed;
+        currentSpeed = penalized ? Mathf.Max(0f, baseSpeed - speedPenalty) : baseSpeed;
+        return currentSpeed;
     }
 
     public override bool canHeal()
@@ -64,7 +73,6 @@ public class PlayerStats : Stats
         }
         else
             return false;
-
     }
 
     public void heal(float amount)
@@ -75,7 +83,7 @@ public class PlayerStats : Stats
 
     void GameOver()
     {
-        gameOverScreen.SetActive(true);
+        if (gameOverScreen != null)
+            gameOverScreen.SetActive(true);
     }
-
 }

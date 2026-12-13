@@ -16,6 +16,7 @@ public class PlayerController : MonoBehaviour
     private PlayerStats player;
 
     private Rigidbody2D rb;
+    private Camera mainCamera;
     private Vector2 moveDirection;
     private float nextFireTime = 0f;
 
@@ -23,10 +24,7 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         player = GetComponent<PlayerStats>();
-
-        // Top-down physics setup
-        rb.gravityScale = 0f;
-        rb.freezeRotation = true;
+        mainCamera = Camera.main;
     }
 
     void Update()
@@ -37,12 +35,21 @@ public class PlayerController : MonoBehaviour
         moveDirection = new Vector2(moveX, moveY).normalized;
 
         // === AIMING (Mouse) ===
-        Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        mouseWorldPos.z = 0f;
+        if (mainCamera == null)
+            mainCamera = Camera.main;
 
-        Vector2 aimDirection = (mouseWorldPos - transform.position).normalized;
-        float angle = Mathf.Atan2(aimDirection.y, aimDirection.x) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        if (mainCamera != null)
+        {
+            Vector3 mouseWorldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+            mouseWorldPos.z = 0f;
+
+            Vector2 aimDirection = (mouseWorldPos - transform.position).normalized;
+            float angle = Mathf.Atan2(aimDirection.y, aimDirection.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        if (player == null)
+            return;
 
         // === SHOOTING ===
         if (Input.GetButton("Fire1") && Time.time >= nextFireTime && player.energy > 3f)
@@ -60,33 +67,25 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        // Apply movement
-        rb.velocity = moveDirection * moveSpeed;
+        if (rb == null)
+            return;
+
+        float speed = moveSpeed;
+        if (player != null)
+            speed = player.EffectiveSpeed(moveSpeed);
+
+        rb.velocity = moveDirection * speed;
     }
 
     void Shoot()
     {
+        if (player == null || bolt == null)
+            return;
+
         nextFireTime = Time.time + 1f / fireRate;
         player.spendEnergy(3f);
 
         Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
-
-        Debug.Log($"[Shoot] Attempting to spawn bolt at {spawnPos}");
-
-        GameObject newBolt = Instantiate(bolt, spawnPos, transform.rotation);
-
-        if (newBolt == null)
-        {
-            Debug.LogError("[Shoot] Instantiate failed - bolt prefab is null!");
-            return;
-        }
-
-        Debug.Log($"[Shoot] Bolt instantiated successfully! Name: {newBolt.name}");
-
-        BoltScript boltScript = newBolt.GetComponent<BoltScript>();
-        if (boltScript == null)
-        {
-            Debug.LogError("[Shoot] Bolt is missing BoltScript component!");
-        }
+        Instantiate(bolt, spawnPos, transform.rotation);
     }
 }

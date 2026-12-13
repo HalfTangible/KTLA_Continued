@@ -1,6 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading;
 using UnityEngine;
 
 public class LightStats : Stats
@@ -8,47 +5,51 @@ public class LightStats : Stats
     PlayerStats playerStats;
     private Vector3 playerPos;
     private GameObject player;
-    // Start is called before the first frame update
-    public float maxRange;
-    void Start()
+    public float maxRange = 5f;
+
+    void Reset()
     {
-        energy = 300;
-        glow = this.GetComponent<UnityEngine.Rendering.Universal.Light2D>();
-        player = GameObject.Find("Player");
-        playerStats = player.GetComponent<PlayerStats>();
+        energy = 300f;
         maxRange = 5f;
+        killable = false;
     }
 
-    // Update is called once per frame
+    void Start()
+    {
+        if (glow == null)
+            glow = GetComponent<UnityEngine.Rendering.Universal.Light2D>();
+
+        if (player == null)
+            player = GameObject.Find("Player");
+
+        if (player != null)
+            playerStats = player.GetComponent<PlayerStats>();
+    }
+
     public override void Update()
     {
-        glow.intensity = energy * .01f; //As you absorb light from light sources, they fade away.
+        if (glow != null)
+            glow.intensity = energy * .01f; //As you absorb light from light sources, they fade away.
+
+        if (player == null)
+            return;
+
         playerPos = player.transform.position;
 
         //If this light has energy and the player is trying to absorb it, check range.
-        if (energy > 0 && Input.GetKey("q"))
+        if (energy > 0 && Input.GetKey("q") && playerIsInRange())
         {
-            if(playerIsInRange()){
-                //the player gains a third of the energy drained from this target over time.
-                float amount = Time.deltaTime * 15;
-                spendEnergy(amount * 3);
+            //the player gains a third of the energy drained from this target over time.
+            float amount = Time.deltaTime * 15f;
+            spendEnergy(amount * 3f);
+            if (playerStats != null)
                 playerStats.gainEnergy(amount);
-            }
-
         }
     }
 
     bool playerIsInRange()
     {
-        //If the player is within 5 units(?) return true.
-        
         float distance = Vector3.Distance(transform.position, playerPos);
-
-        if (distance <= maxRange)
-            return true;
-        
-        return false;
+        return distance <= maxRange;
     }
-
-
 }
