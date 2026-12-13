@@ -28,8 +28,16 @@ public class WaveManager : MonoBehaviour
     public TMPro.TextMeshProUGUI highScoreText;
 
     private bool isSpawning = false;
+    private bool spawningStopped = false;
     private bool newHighScore = false;
     private GameObject player;
+
+    void Awake()
+    {
+        // Death sets timeScale to 0. Restore it as soon as this scene loads
+        // so the fade-in and the first wave are not stuck on a frozen clock.
+        Time.timeScale = 1f;
+    }
 
     void Start()
     {
@@ -74,14 +82,24 @@ public class WaveManager : MonoBehaviour
     public void OnEnemyDied()
     {
         enemiesAlive--;
-        
+
         UpdateUI();
-        
+
+        if (spawningStopped)
+            return;
+
         if (enemiesAlive <= 0 && !isSpawning)
         {
             StartCoroutine(StartNextWave());
         }
+    }
 
+    public void StopSpawning()
+    {
+        spawningStopped = true;
+        isSpawning = false;
+        StopAllCoroutines();
+        UpdateUI();
     }
 
     public void IncreaseScoreBy(int points)
@@ -96,25 +114,38 @@ public class WaveManager : MonoBehaviour
 
     IEnumerator StartNextWave()
     {
+        if (spawningStopped)
+            yield break;
+
         isSpawning = true;
         currentWave++;
 
         // Wait a moment before spawning
         yield return new WaitForSeconds(timeBetweenWaves);
 
+        if (spawningStopped)
+            yield break;
+
         int enemiesToSpawn = startingEnemyCount + (currentWave - 1) * enemiesPerWaveIncrease;
 
         for (int i = 0; i < enemiesToSpawn; i++)
         {
+            if (spawningStopped)
+                yield break;
+
             SpawnEnemy();
             yield return new WaitForSeconds(spawnStagger);
         }
 
-        isSpawning = false;
+        if (!spawningStopped)
+            isSpawning = false;
     }
 
     void SpawnEnemy()
     {
+        if (spawningStopped)
+            return;
+
         Vector3 spawnPosition = GetSafeSpawnPosition();
         if (spawnPosition == Vector3.zero) return; // failed to find a spot
 

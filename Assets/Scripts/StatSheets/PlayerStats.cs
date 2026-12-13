@@ -83,6 +83,20 @@ public class PlayerStats : Stats
 
     void GameOver()
     {
+        Time.timeScale = 0f;
+
+        Rigidbody2D body = GetComponent<Rigidbody2D>();
+        if (body != null)
+            body.velocity = Vector2.zero;
+
+        GameObject waveObject = GameObject.Find("WaveManager");
+        if (waveObject != null)
+        {
+            WaveManager waves = waveObject.GetComponent<WaveManager>();
+            if (waves != null)
+                waves.StopSpawning();
+        }
+
         if (gameOverScreen != null)
             gameOverScreen.SetActive(true);
     }

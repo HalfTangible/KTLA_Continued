@@ -14,6 +14,11 @@ public class Stats : MonoBehaviour
     // Not serialized. Stops ThisDies / game-over from running again every frame.
     protected bool isDead;
 
+    public bool IsDead
+    {
+        get { return isDead; }
+    }
+
     void Start()
     {
         if (glow == null)

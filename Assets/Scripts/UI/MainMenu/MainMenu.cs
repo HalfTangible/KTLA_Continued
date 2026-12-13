@@ -11,6 +11,11 @@ public class MainMenu : MonoBehaviour
     public Image fadeOverlay;
     public float fadeDuration = 1.0f;
 
+    void Awake()
+    {
+        Time.timeScale = 1f;
+    }
+
     public void PlayGame()
     {
         Debug.Log("Loading game scene...");
@@ -25,7 +30,7 @@ public class MainMenu : MonoBehaviour
 
         while (elapsed < fadeDuration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             color.a = Mathf.Lerp(0f, 1f, elapsed / fadeDuration);
             fadeOverlay.color = color;
             yield return null;

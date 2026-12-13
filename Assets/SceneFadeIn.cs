@@ -22,9 +22,10 @@ public class SceneFadeIn : MonoBehaviour
         color.a = 1f;
         fadeOverlay.color = color;
 
+        // Unscaled so a reload cannot leave the overlay stuck if timeScale is 0.
         while (elapsed < fadeDuration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             color.a = Mathf.Lerp(1f, 0f, elapsed / fadeDuration);
             fadeOverlay.color = color;
             yield return null;
@@ -32,5 +33,6 @@ public class SceneFadeIn : MonoBehaviour
 
         color.a = 0f;
         fadeOverlay.color = color;
+        fadeOverlay.raycastTarget = false;
     }
 }
