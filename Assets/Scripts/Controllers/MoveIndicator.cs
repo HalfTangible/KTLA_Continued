@@ -17,7 +17,7 @@ public class MoveIndicator : MonoBehaviour
 
     void Update()
     {
-        if (Time.timeScale <= 0f)
+        if (PauseMenu.BlocksGameplay || Time.timeScale <= 0f)
             return;
 
         if (playerPos == null)
