@@ -1,45 +1,45 @@
-using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics;
 using UnityEngine;
 
 public class Stats : MonoBehaviour
 {
-    public float maxHealth;
-    public float currentHealth;
-    public float energy;
+    public float maxHealth = 15f;
+    public float currentHealth = 15f;
+    public float energy = 1f;
     public bool killable;
     public float speed;
     public UnityEngine.Rendering.Universal.Light2D glow;
     public bool penalized;
     public float currentSpeed;
-    
 
-    // Start is called before the first frame update
+    // Not serialized. Stops ThisDies / game-over from running again every frame.
+    protected bool isDead;
+
     void Start()
     {
-        maxHealth = 15;
-        currentHealth = maxHealth;
-        energy = 1;
-        glow = this.GetComponent<UnityEngine.Rendering.Universal.Light2D>();
+        if (glow == null)
+            glow = GetComponent<UnityEngine.Rendering.Universal.Light2D>();
     }
 
-    // Update is called once per frame
     public virtual void Update()
     {
-        //UnityEngine.Debug.Log("Stats.Update");
+        if (isDead)
+            return;
 
-        if (currentHealth == 0 && killable)
+        if (currentHealth <= 0f && killable)
             ThisDies();
+
+        if (isDead)
+            return;
 
         CheckEnergy();
     }
 
     public virtual void ThisDies()
     {
-        //Destroy(gameObject);
-        //UnityEngine.Debug.Log("Stats.ThisDies triggered.");
-        //UnityEngine.Debug.Log("Stats.ThisDies triggered.");
+        if (isDead)
+            return;
+
+        isDead = true;
         Destroy(gameObject);
     }
 
@@ -50,14 +50,7 @@ public class Stats : MonoBehaviour
         //Torches: Animate their death?
         //Player: Slows down.
 
-        if (energy <= 30)
-        {
-            penalized = true;
-        }
-        else
-        {
-            penalized = false;
-        }
+        penalized = energy <= 30f;
     }
 
     public virtual bool canHeal()
@@ -100,6 +93,4 @@ public class Stats : MonoBehaviour
     {
         speed -= amount;
     }
-
-
 }

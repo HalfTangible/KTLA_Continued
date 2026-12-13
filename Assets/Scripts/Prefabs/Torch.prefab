@@ -152,10 +152,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 0
   currentHealth: 0
-  energy: 0
+  energy: 300
   killable: 0
   speed: 0
   glow: {fileID: 0}
   penalized: 0
   currentSpeed: 0
-  maxRange: 0
+  maxRange: 5

@@ -9895,9 +9895,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86f14852f84879544b31391b48a4a697, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetToFollow: {fileID: 0}
+  targetToFollow: {fileID: 1642608175}
   maxOffset: 0
-  speed: 0
+  speed: 6
 --- !u!114 &519420034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12308,7 +12308,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDrag: 0
   m_AngularDrag: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -12447,15 +12447,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b86e2f2950e62a4691911dd3dcc97e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 0
-  currentHealth: 0
-  energy: 0
+  maxHealth: 15
+  currentHealth: 15
+  energy: 100
   killable: 1
   speed: 0
   glow: {fileID: 0}
   penalized: 0
   currentSpeed: 0
-  speedPenalty: 0
+  speedPenalty: 3
   gameOverScreen: {fileID: 1407025850}
 --- !u!114 &1642608182
 MonoBehaviour:

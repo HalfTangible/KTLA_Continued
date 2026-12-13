@@ -8,6 +8,9 @@ public class BoltScript : MonoBehaviour
 
     private Rigidbody2D rb;
 
+    // Reused across shots. Cleared automatically if the player is destroyed.
+    static Collider2D cachedPlayerCollider;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -20,14 +23,27 @@ public class BoltScript : MonoBehaviour
             rb.velocity = transform.right * speed;
         }
 
-        // Ignore collision with player for a short time
-        Collider2D playerCollider = GameObject.FindGameObjectWithTag("Player").GetComponent<Collider2D>();
-        if (playerCollider != null)
+        Collider2D playerCollider = PlayerCollider();
+        Collider2D boltCollider = GetComponent<Collider2D>();
+        if (playerCollider != null && boltCollider != null)
         {
-            Physics2D.IgnoreCollision(GetComponent<Collider2D>(), playerCollider, true);
+            Physics2D.IgnoreCollision(boltCollider, playerCollider, true);
         }
 
         Destroy(gameObject, lifetime);
+    }
+
+    static Collider2D PlayerCollider()
+    {
+        if (cachedPlayerCollider != null)
+            return cachedPlayerCollider;
+
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null)
+            return null;
+
+        cachedPlayerCollider = player.GetComponent<Collider2D>();
+        return cachedPlayerCollider;
     }
 
     void OnTriggerEnter2D(Collider2D hitInfo)
