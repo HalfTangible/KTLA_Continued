@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class WaveManager : MonoBehaviour
 {
+    const string HighScorePrefsKey = "HighScore";
+
     [Header("Enemy Setup")]
     public GameObject enemyPrefab;               // Drag your red hexagon enemy prefab here
     public Transform[] spawnPoints;              // Optional: empty GameObjects placed around the map
@@ -13,6 +15,8 @@ public class WaveManager : MonoBehaviour
     public int enemiesPerWaveIncrease = 2;
     public float timeBetweenWaves = 2.5f;
     public float spawnStagger = 0.2f;            // Small delay between each enemy spawn
+    [Tooltip("Clearing this many waves wins. 0 or less means the run never ends.")]
+    public int maxWaves = 10;
     public int currentScore = 0;
     public int highScore = 0;
 
@@ -26,22 +30,38 @@ public class WaveManager : MonoBehaviour
     public TMPro.TextMeshProUGUI scoreText;
     public TMPro.TextMeshProUGUI finalScoreText;
     public TMPro.TextMeshProUGUI highScoreText;
+    public GameObject victoryScreen;
+    public TMPro.TextMeshProUGUI victoryFinalScoreText;
+    public TMPro.TextMeshProUGUI victoryHighScoreText;
 
     private bool isSpawning = false;
     private bool spawningStopped = false;
     private bool newHighScore = false;
     private GameObject player;
 
+    public bool HasWon { get; private set; }
+
     void Awake()
     {
-        // Death sets timeScale to 0. Restore it as soon as this scene loads
-        // so the fade-in and the first wave are not stuck on a frozen clock.
+        // Death and victory set timeScale to 0. Restore it as soon as this scene
+        // loads so the fade-in and the first wave are not stuck on a frozen clock.
         Time.timeScale = 1f;
+        HasWon = false;
+        LoadHighScore();
+        ResolveVictoryScreen();
+
+        if (victoryScreen != null)
+            victoryScreen.SetActive(false);
     }
 
     void Start()
     {
         ResolvePlayer();
+        ResolveVictoryScreen();
+
+        if (victoryScreen != null)
+            victoryScreen.SetActive(false);
+
         // Start the first wave after a short delay
         StartCoroutine(StartNextWave());
     }
@@ -52,10 +72,56 @@ public class WaveManager : MonoBehaviour
             player = GameObject.Find("Player");
     }
 
+    void ResolveVictoryScreen()
+    {
+        if (victoryScreen == null)
+            victoryScreen = FindSceneObject("Victory Screen");
+
+        if (victoryScreen == null)
+            return;
+
+        if (victoryFinalScoreText == null)
+        {
+            Transform finalLine = victoryScreen.transform.Find("FinalScore");
+            if (finalLine != null)
+                victoryFinalScoreText = finalLine.GetComponent<TMPro.TextMeshProUGUI>();
+        }
+
+        if (victoryHighScoreText == null)
+        {
+            Transform highLine = victoryScreen.transform.Find("HighScore");
+            if (highLine != null)
+                victoryHighScoreText = highLine.GetComponent<TMPro.TextMeshProUGUI>();
+        }
+    }
+
+    static GameObject FindSceneObject(string objectName)
+    {
+        Transform[] transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform candidate = transforms[i];
+            if (candidate == null || candidate.name != objectName)
+                continue;
+
+            if (!candidate.gameObject.scene.IsValid())
+                continue;
+
+            return candidate.gameObject;
+        }
+
+        return null;
+    }
+
     void UpdateUI()
     {
         if (waveText != null)
-            waveText.text = "Wave: " + currentWave;
+        {
+            if (maxWaves > 0)
+                waveText.text = "Wave: " + currentWave + " / " + maxWaves;
+            else
+                waveText.text = "Wave: " + currentWave;
+        }
 
         if (enemiesLeftText != null)
             enemiesLeftText.text = "Enemies: " + enemiesAlive;
@@ -63,19 +129,22 @@ public class WaveManager : MonoBehaviour
         if (scoreText != null)
             scoreText.text = "Score: " + currentScore;
 
-        if (highScoreText != null)
+        ApplyScoreReadout(finalScoreText, highScoreText);
+        ApplyScoreReadout(victoryFinalScoreText, victoryHighScoreText);
+    }
+
+    void ApplyScoreReadout(TMPro.TextMeshProUGUI finalLine, TMPro.TextMeshProUGUI highLine)
+    {
+        if (highLine != null)
         {
             if (newHighScore)
-                highScoreText.text = "New High Score!!: " + highScore;
-            else if (!newHighScore)
-                highScoreText.text = "High Score: " + highScore;
+                highLine.text = "New High Score!!: " + highScore;
+            else
+                highLine.text = "High Score: " + highScore;
         }
 
-        if (finalScoreText != null)
-            finalScoreText.text = "Final Score: " + currentScore;
-
-        // If you're handling score yourself, you can leave this out
-        // or call your ScoreManager here
+        if (finalLine != null)
+            finalLine.text = "Final Score: " + currentScore;
     }
 
     // Called by EnemyStats when an enemy dies
@@ -85,7 +154,7 @@ public class WaveManager : MonoBehaviour
 
         UpdateUI();
 
-        if (spawningStopped)
+        if (spawningStopped || HasWon)
             return;
 
         if (enemiesAlive <= 0 && !isSpawning)
@@ -105,45 +174,133 @@ public class WaveManager : MonoBehaviour
     public void IncreaseScoreBy(int points)
     {
         currentScore += points;
-        if(highScore < currentScore)
+        if (highScore < currentScore)
         {
             newHighScore = true;
             highScore = currentScore;
+            SaveHighScore();
         }
+    }
+
+    void LoadHighScore()
+    {
+        int saved = PlayerPrefs.GetInt(HighScorePrefsKey, 0);
+        if (saved > highScore)
+            highScore = saved;
+    }
+
+    void SaveHighScore()
+    {
+        PlayerPrefs.SetInt(HighScorePrefsKey, highScore);
+        PlayerPrefs.Save();
     }
 
     IEnumerator StartNextWave()
     {
-        if (spawningStopped)
+        if (spawningStopped || HasWon)
             yield break;
+
+        // The final wave is already cleared. Win instead of spawning another.
+        if (maxWaves > 0 && currentWave >= maxWaves)
+        {
+            if (enemiesAlive <= 0)
+                BeginVictory();
+            yield break;
+        }
 
         isSpawning = true;
         currentWave++;
+        UpdateUI();
 
         // Wait a moment before spawning
         yield return new WaitForSeconds(timeBetweenWaves);
 
-        if (spawningStopped)
+        if (spawningStopped || HasWon)
             yield break;
 
         int enemiesToSpawn = startingEnemyCount + (currentWave - 1) * enemiesPerWaveIncrease;
 
         for (int i = 0; i < enemiesToSpawn; i++)
         {
-            if (spawningStopped)
+            if (spawningStopped || HasWon)
                 yield break;
 
             SpawnEnemy();
             yield return new WaitForSeconds(spawnStagger);
         }
 
-        if (!spawningStopped)
-            isSpawning = false;
+        if (spawningStopped || HasWon)
+            yield break;
+
+        isSpawning = false;
+
+        // Everything died before the stagger finished, so no later death will advance the run.
+        if (enemiesAlive <= 0)
+            StartCoroutine(StartNextWave());
+    }
+
+    public void BeginVictory()
+    {
+        if (HasWon || spawningStopped || PlayerAlreadyLost())
+            return;
+
+        HasWon = true;
+        SaveHighScore();
+        StopSpawning();
+
+        // Same freeze Game Over uses: timeScale stops physics, and the pause
+        // flag blocks movement, shooting, healing, and MoveIndicator.
+        Time.timeScale = 0f;
+        PauseMenu.DismissForVictory();
+        StopPlayerMotion();
+
+        ShowVictoryScreen();
+        UpdateUI();
+    }
+
+    void ShowVictoryScreen()
+    {
+        ResolveVictoryScreen();
+        if (victoryScreen == null)
+            return;
+
+        // The canvas stays active so its scaler runs at load. A host saved at
+        // scale 0 would otherwise stay invisible when this panel is shown.
+        Transform host = victoryScreen.transform.parent;
+        if (host != null && host.localScale.sqrMagnitude < 0.0001f)
+            host.localScale = Vector3.one;
+
+        victoryScreen.SetActive(true);
+    }
+
+    bool PlayerAlreadyLost()
+    {
+        ResolvePlayer();
+        if (player != null)
+        {
+            PlayerStats stats = player.GetComponent<PlayerStats>();
+            if (stats != null && (stats.IsDead || stats.currentHealth <= 0f))
+                return true;
+        }
+
+        GameObject gameOver = FindSceneObject("Game Over Screen");
+        return gameOver != null && gameOver.activeInHierarchy;
+    }
+
+    void StopPlayerMotion()
+    {
+        ResolvePlayer();
+        if (player == null)
+            return;
+
+        Rigidbody2D body = player.GetComponent<Rigidbody2D>();
+        if (body != null)
+            body.velocity = Vector2.zero;
     }
 
     void SpawnEnemy()
     {
-        if (spawningStopped)
+        if (spawningStopped || HasWon)
             return;
 
         Vector3 spawnPosition = GetSafeSpawnPosition();

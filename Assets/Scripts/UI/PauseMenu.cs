@@ -5,6 +5,7 @@ public class PauseMenu : MonoBehaviour
 {
     public GameObject pauseMenuRoot;
     public GameObject gameOverScreen;
+    public GameObject victoryScreen;
     public GameOverMenu gameOverMenu;
 
     static PauseMenu instance;
@@ -14,6 +15,7 @@ public class PauseMenu : MonoBehaviour
     int releaseGameplayFrame = -1;
     bool isLoading;
     PlayerStats playerStats;
+    WaveManager waves;
 
     public static bool BlocksGameplay
     {
@@ -41,6 +43,9 @@ public class PauseMenu : MonoBehaviour
         if (gameOverMenu == null && gameOverScreen != null)
             gameOverMenu = gameOverScreen.GetComponent<GameOverMenu>();
 
+        if (victoryScreen == null)
+            victoryScreen = FindSceneObject("Victory Screen");
+
         // Overlay canvases are often saved at scale 0. Canvas.scaleFactor
         // will not rewrite that when the computed factor is already 1, so a
         // canvas that was inactive at load stays invisible when shown.
@@ -52,6 +57,9 @@ public class PauseMenu : MonoBehaviour
         // so that full-screen canvas cannot cover this menu or eat Escape.
         if (!PlayerIsDead() && gameOverScreen != null)
             gameOverScreen.SetActive(false);
+
+        if (victoryScreen != null)
+            victoryScreen.SetActive(false);
 
         if (pauseMenuRoot != null)
             pauseMenuRoot.SetActive(false);
@@ -87,6 +95,17 @@ public class PauseMenu : MonoBehaviour
     // or accept a Resume that would unfreeze a dead player.
     public static void DismissForGameOver()
     {
+        DismissPause();
+    }
+
+    // Victory uses the same freeze. Hide pause so Escape cannot open it over the win screen.
+    public static void DismissForVictory()
+    {
+        DismissPause();
+    }
+
+    static void DismissPause()
+    {
         blocksGameplay = true;
 
         if (instance == null)
@@ -104,7 +123,7 @@ public class PauseMenu : MonoBehaviour
         if (!isPaused)
             return;
 
-        if (PlayerIsDead())
+        if (EndScreenBlocksPause())
         {
             DismissForGameOver();
             return;
@@ -176,13 +195,35 @@ public class PauseMenu : MonoBehaviour
         if (isPaused || isLoading)
             return false;
 
-        return !PlayerIsDead();
+        // A frozen clock is death or victory. Game Over ships active in the
+        // scene, so that object alone must not eat Escape before the player dies.
+        if (Time.timeScale <= 0f)
+            return false;
+
+        return !EndScreenBlocksPause();
+    }
+
+    bool EndScreenBlocksPause()
+    {
+        if (ScreenIsOpen(victoryScreen))
+            return true;
+
+        WaveManager manager = Waves();
+        if (manager != null && manager.HasWon)
+            return true;
+
+        return PlayerIsDead();
     }
 
     bool PlayerIsDead()
     {
         PlayerStats stats = Player();
         return stats != null && (stats.IsDead || stats.currentHealth <= 0f);
+    }
+
+    static bool ScreenIsOpen(GameObject screen)
+    {
+        return screen != null && screen.activeInHierarchy;
     }
 
     PlayerStats Player()
@@ -195,6 +236,36 @@ public class PauseMenu : MonoBehaviour
         }
 
         return playerStats;
+    }
+
+    WaveManager Waves()
+    {
+        if (waves == null)
+        {
+            GameObject waveObject = GameObject.Find("WaveManager");
+            if (waveObject != null)
+                waves = waveObject.GetComponent<WaveManager>();
+        }
+
+        return waves;
+    }
+
+    static GameObject FindSceneObject(string objectName)
+    {
+        Transform[] transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform candidate = transforms[i];
+            if (candidate == null || candidate.name != objectName)
+                continue;
+
+            if (!candidate.gameObject.scene.IsValid())
+                continue;
+
+            return candidate.gameObject;
+        }
+
+        return null;
     }
 
     void StopPlayerMotion()

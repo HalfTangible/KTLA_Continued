@@ -47,7 +47,7 @@ public class PlayerStats : Stats
 
     public override void ThisDies()
     {
-        if (isDead)
+        if (isDead || WaveAlreadyWon())
             return;
 
         isDead = true;
@@ -81,8 +81,22 @@ public class PlayerStats : Stats
         spendEnergy(amount);
     }
 
+    bool WaveAlreadyWon()
+    {
+        GameObject waveObject = GameObject.Find("WaveManager");
+        if (waveObject == null)
+            return false;
+
+        WaveManager waves = waveObject.GetComponent<WaveManager>();
+        return waves != null && waves.HasWon;
+    }
+
     void GameOver()
     {
+        // A cleared final wave owns the end screen. Do not also show Game Over.
+        if (WaveAlreadyWon())
+            return;
+
         Time.timeScale = 0f;
         PauseMenu.DismissForGameOver();
 
