@@ -41,6 +41,18 @@ public class PauseMenu : MonoBehaviour
         if (gameOverMenu == null && gameOverScreen != null)
             gameOverMenu = gameOverScreen.GetComponent<GameOverMenu>();
 
+        // Overlay canvases are often saved at scale 0. Canvas.scaleFactor
+        // will not rewrite that when the computed factor is already 1, so a
+        // canvas that was inactive at load stays invisible when shown.
+        RectTransform canvasRect = transform as RectTransform;
+        if (canvasRect != null && canvasRect.localScale.sqrMagnitude < 0.0001f)
+            canvasRect.localScale = Vector3.one;
+
+        // The scene ships Game Over active. Hide it while the player is alive
+        // so that full-screen canvas cannot cover this menu or eat Escape.
+        if (!PlayerIsDead() && gameOverScreen != null)
+            gameOverScreen.SetActive(false);
+
         if (pauseMenuRoot != null)
             pauseMenuRoot.SetActive(false);
     }
@@ -92,7 +104,7 @@ public class PauseMenu : MonoBehaviour
         if (!isPaused)
             return;
 
-        if (GameOverBlocksPause())
+        if (PlayerIsDead())
         {
             DismissForGameOver();
             return;
@@ -164,18 +176,11 @@ public class PauseMenu : MonoBehaviour
         if (isPaused || isLoading)
             return false;
 
-        // Death already freezes the clock before the Game Over object is shown.
-        if (Time.timeScale <= 0f)
-            return false;
-
-        return !GameOverBlocksPause();
+        return !PlayerIsDead();
     }
 
-    bool GameOverBlocksPause()
+    bool PlayerIsDead()
     {
-        if (gameOverScreen != null && gameOverScreen.activeInHierarchy)
-            return true;
-
         PlayerStats stats = Player();
         return stats != null && (stats.IsDead || stats.currentHealth <= 0f);
     }
