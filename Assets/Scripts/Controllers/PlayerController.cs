@@ -108,7 +108,9 @@ public class PlayerController : MonoBehaviour
 
     bool GameplayFrozen()
     {
-        if (Time.timeScale <= 0f)
+        // PauseMenu sets both. timeScale stops physics; the flag also covers
+        // the frame a click resumes, while Fire1 is still down.
+        if (PauseMenu.BlocksGameplay || Time.timeScale <= 0f)
             return true;
 
         return player != null && (player.IsDead || player.currentHealth <= 0f);
