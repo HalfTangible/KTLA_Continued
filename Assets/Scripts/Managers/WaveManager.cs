@@ -20,6 +20,15 @@ public class WaveManager : MonoBehaviour
     public int currentScore = 0;
     public int highScore = 0;
 
+    [Header("Light Orbs")]
+    public GameObject lightOrbPrefab;
+    [Tooltip("Energy in an orb dropped during wave 1.")]
+    public float baseOrbEnergy = 30f;
+    [Tooltip("Energy subtracted from each orb for every wave after the first.")]
+    public float orbEnergyLostPerWave = 2f;
+    [Tooltip("Lowest energy a dropped orb can hold.")]
+    public float minOrbEnergy = 12f;
+
     [Header("Runtime Info (Read Only)")]
     public int currentWave = 0;
     public int enemiesAlive = 0;
@@ -145,6 +154,24 @@ public class WaveManager : MonoBehaviour
 
         if (finalLine != null)
             finalLine.text = "Final Score: " + currentScore;
+    }
+
+    public float OrbEnergyForCurrentWave()
+    {
+        int wave = Mathf.Max(1, currentWave);
+        float energy = baseOrbEnergy - (wave - 1) * orbEnergyLostPerWave;
+        return Mathf.Max(minOrbEnergy, energy);
+    }
+
+    public void DropLightOrb(Vector3 position)
+    {
+        if (lightOrbPrefab == null)
+            return;
+
+        GameObject orb = Instantiate(lightOrbPrefab, position, Quaternion.identity);
+        LightOrbPickup pickup = orb.GetComponent<LightOrbPickup>();
+        if (pickup != null)
+            pickup.SetEnergy(OrbEnergyForCurrentWave());
     }
 
     // Called by EnemyStats when an enemy dies

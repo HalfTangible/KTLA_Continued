@@ -11044,8 +11044,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 143.64471, y: 54.365784}
-  m_SizeDelta: {x: 265.5068, y: 87.8685}
+  m_AnchoredPosition: {x: 168.64471, y: 62.365784}
+  m_SizeDelta: {x: 320, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1129255793
 MonoBehaviour:
@@ -11082,7 +11082,8 @@ MonoBehaviour:
     m_LineSpacing: 1
   m_Text: 'WASD Movement
 
-    Q to absorb nearby light source for energy
+    Walk over light orbs dropped by defeated
+    enemies to restore energy
 
     E to
     spend energy to heal over time
@@ -12459,6 +12460,7 @@ MonoBehaviour:
   penalized: 0
   currentSpeed: 0
   speedPenalty: 3
+  maxEnergy: 100
   gameOverScreen: {fileID: 1407025850}
 --- !u!114 &1642608182
 MonoBehaviour:
@@ -12733,6 +12735,10 @@ MonoBehaviour:
   maxWaves: 10
   currentScore: 0
   highScore: 0
+  lightOrbPrefab: {fileID: 4817263901847263519, guid: e4cd0cee5c634f638ab967ec96994b19, type: 3}
+  baseOrbEnergy: 30
+  orbEnergyLostPerWave: 2
+  minOrbEnergy: 12
   currentWave: 0
   enemiesAlive: 0
   waveText: {fileID: 1165403390}
@@ -14287,63 +14293,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d6094215ca2a2af41955faf39f3ee725, type: 3}
---- !u!1001 &3693371640125745791
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -9.79
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -25.54
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1667911126935829852, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5690879934834395838, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
-      propertyPath: m_Name
-      value: Torch
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: f1412a0b22dbd86458e1e523abb0e1ea, type: 3}
 --- !u!1001 &6799803599272560893
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17302,7 +17251,6 @@ SceneRoots:
   - {fileID: 619394802}
   - {fileID: 1657327981}
   - {fileID: 1642608178}
-  - {fileID: 3693371640125745791}
   - {fileID: 6799803599272560893}
   - {fileID: 2759101856365576206}
   - {fileID: 1647339242}

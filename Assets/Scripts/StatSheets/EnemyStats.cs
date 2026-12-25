@@ -25,10 +25,12 @@ public class EnemyStats : Stats
         if (isDead)
             return;
 
-        // Notify the WaveManager before we get destroyed
+        // Notify the WaveManager before we get destroyed. Drop the orb first so
+        // the last kill of wave 10 still leaves a pickup if the player wants it.
         if (waveManager != null)
         {
             waveManager.IncreaseScoreBy(points);
+            waveManager.DropLightOrb(transform.position);
             waveManager.OnEnemyDied();
         }
 

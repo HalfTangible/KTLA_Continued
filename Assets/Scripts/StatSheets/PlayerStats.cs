@@ -4,6 +4,8 @@ public class PlayerStats : Stats
 {
     [Tooltip("Subtracted from movement speed while energy is low. 0 disables the slowdown. PlayerController.moveSpeed is the base when Speed on this sheet is 0.")]
     public float speedPenalty = 3f;
+    [Tooltip("Orb pickups restore energy up to this cap. Existing torch absorption is left uncapped for the future torch mode.")]
+    public float maxEnergy = 100f;
     public GameObject gameOverScreen;
 
     void Reset()
@@ -11,6 +13,7 @@ public class PlayerStats : Stats
         maxHealth = 15f;
         currentHealth = maxHealth;
         energy = 100f;
+        maxEnergy = 100f;
         killable = true;
         speedPenalty = 3f;
     }
@@ -79,6 +82,17 @@ public class PlayerStats : Stats
     {
         gainHealth(amount);
         spendEnergy(amount);
+    }
+
+    // Arcade pickups refill the lantern without letting energy climb past the cap.
+    public void RestoreEnergy(float amount)
+    {
+        if (amount <= 0f || isDead)
+            return;
+
+        gainEnergy(amount);
+        if (maxEnergy > 0f && energy > maxEnergy)
+            energy = maxEnergy;
     }
 
     bool WaveAlreadyWon()

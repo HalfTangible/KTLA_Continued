@@ -32,11 +32,18 @@ public class LightStats : Stats
             glow.intensity = energy * .01f; //As you absorb light from light sources, they fade away.
 
         if (player == null)
+            player = GameObject.Find("Player");
+
+        if (player == null)
             return;
+
+        if (playerStats == null)
+            playerStats = player.GetComponent<PlayerStats>();
 
         playerPos = player.transform.position;
 
         //If this light has energy and the player is trying to absorb it, check range.
+        // Arcade scenes can omit the torch entirely; this stays here for the future torch mode.
         if (energy > 0 && Input.GetKey("q") && playerIsInRange())
         {
             //the player gains a third of the energy drained from this target over time.
