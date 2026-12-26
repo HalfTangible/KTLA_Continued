@@ -10879,8 +10879,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 168.64471, y: 62.365784}
-  m_SizeDelta: {x: 320, y: 110}
+  m_AnchoredPosition: {x: 168.64471, y: 82.365784}
+  m_SizeDelta: {x: 340, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1129255793
 MonoBehaviour:
@@ -10924,7 +10924,10 @@ MonoBehaviour:
     spend energy to heal over time
 
     Left click to use energy to fire a bolt of
-    light'
+    light
+
+    Right click or Space to flash light and
+    repel nearby enemies'
 --- !u!222 &1129255794
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11962,6 +11965,7 @@ GameObject:
   - component: {fileID: 1642608181}
   - component: {fileID: 1642608182}
   - component: {fileID: 1642608183}
+  - component: {fileID: 1642608184}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -12203,6 +12207,26 @@ MonoBehaviour:
   bolt: {fileID: 7272222674860890087, guid: 57b72ac2711c63148a2b8acd0ef77238, type: 3}
   fireRate: 5
   bulletSpeed: 20
+--- !u!114 &1642608184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1642608175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9f2ae19e92468e80829f4533140284, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  energyCost: 18
+  cooldown: 1.4
+  flashRadius: 6.5
+  repelDuration: 0.85
+  knockbackSpeed: 9
+  flashDuration: 0.28
+  flashIntensity: 8
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &1647339239
 GameObject:
   m_ObjectHideFlags: 0
