@@ -1,3 +1,4 @@
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -23,6 +24,9 @@ public class LightFlash : MonoBehaviour
     [Tooltip("Peak intensity of the white burst. The lantern stays warm yellow.")]
     public float flashIntensity = 8f;
     public Color flashColor = Color.white;
+
+    static readonly FieldInfo ApplyToSortingLayersField =
+        typeof(Light2D).GetField("m_ApplyToSortingLayers", BindingFlags.Instance | BindingFlags.NonPublic);
 
     PlayerStats player;
     WaveManager waves;
@@ -128,7 +132,9 @@ public class LightFlash : MonoBehaviour
             return;
         }
 
-        flashElapsed += Time.deltaTime;
+        // Game Over and Victory freeze timeScale. Unscaled time still lets
+        // an in-progress burst finish fading instead of hanging on screen.
+        flashElapsed += Time.unscaledDeltaTime;
         float duration = Mathf.Max(0.01f, flashDuration);
         float t = Mathf.Clamp01(flashElapsed / duration);
         burstLight.intensity = Mathf.Lerp(flashIntensity, 0f, t);
@@ -148,6 +154,7 @@ public class LightFlash : MonoBehaviour
             return;
 
         burstObject = new GameObject("LightFlashBurst");
+        burstObject.SetActive(false);
         burstObject.transform.SetParent(transform, false);
         burstObject.transform.localPosition = Vector3.zero;
         burstObject.transform.localRotation = Quaternion.identity;
@@ -160,7 +167,35 @@ public class LightFlash : MonoBehaviour
         burstLight.pointLightInnerRadius = 0.35f;
         burstLight.pointLightOuterRadius = Mathf.Max(0.5f, flashRadius);
         burstLight.shadowsEnabled = false;
-        burstObject.SetActive(false);
+        ApplyLanternSortingLayers(burstLight);
+    }
+
+    void ApplyLanternSortingLayers(Light2D light)
+    {
+        if (light == null || ApplyToSortingLayersField == null)
+            return;
+
+        Light2D lantern = GetComponent<Light2D>();
+        if (lantern != null)
+            light.blendStyleIndex = lantern.blendStyleIndex;
+
+        int[] layers = null;
+        if (lantern != null)
+            layers = ApplyToSortingLayersField.GetValue(lantern) as int[];
+
+        if (layers == null || layers.Length == 0)
+            layers = GameplaySortingLayers();
+
+        ApplyToSortingLayersField.SetValue(light, layers);
+    }
+
+    static int[] GameplaySortingLayers()
+    {
+        SortingLayer[] sortingLayers = SortingLayer.layers;
+        int[] ids = new int[sortingLayers.Length];
+        for (int i = 0; i < sortingLayers.Length; i++)
+            ids[i] = sortingLayers[i].id;
+        return ids;
     }
 
     bool GameplayFrozen()
