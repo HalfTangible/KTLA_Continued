@@ -74,6 +74,9 @@ public class PlayerController : MonoBehaviour
             float amount = Time.deltaTime * 10f;
             player.heal(amount);
         }
+
+        // Arcade energy comes from light orbs. Q remains unused in this mode.
+
     }
 
     void FixedUpdate()

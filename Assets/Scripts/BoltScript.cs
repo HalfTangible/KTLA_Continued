@@ -51,6 +51,10 @@ public class BoltScript : MonoBehaviour
         if (hitInfo.CompareTag("Player"))
             return;   // Extra safety
 
+        // Light orbs are pickups, not targets. Let the bolt pass through them.
+        if (hitInfo.GetComponent<LightOrbPickup>() != null || hitInfo.GetComponentInParent<LightOrbPickup>() != null)
+            return;
+
         EnemyStats enemy = hitInfo.GetComponent<EnemyStats>();
         if (enemy != null)
         {
