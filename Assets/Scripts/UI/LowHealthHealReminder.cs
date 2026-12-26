@@ -36,6 +36,10 @@ public class LowHealthHealReminder : MonoBehaviour
         if (stats.currentHealth / stats.maxHealth > healthThreshold)
             return false;
 
+        // E only heals while the player still has light to spend.
+        if (!stats.canHeal())
+            return false;
+
         if (PauseMenu.BlocksGameplay || Time.timeScale <= 0f)
             return false;
 
