@@ -5,6 +5,19 @@ public class BoltScript : MonoBehaviour
     public float speed = 20f;
     public float lifetime = 3f;
     public float damage = 5f;
+    [Tooltip("Seconds the hit enemy is pushed away from the player. Shorter than a Light Flash.")]
+    public float knockbackDuration = 0.28f;
+    [Tooltip("Push speed while the bolt knockback lasts. Lower than Light Flash knockback.")]
+    public float knockbackSpeed = 6.5f;
+
+    void Reset()
+    {
+        speed = 20f;
+        lifetime = 3f;
+        damage = 5f;
+        knockbackDuration = 0.28f;
+        knockbackSpeed = 6.5f;
+    }
 
     private Rigidbody2D rb;
 
@@ -56,8 +69,18 @@ public class BoltScript : MonoBehaviour
             return;
 
         EnemyStats enemy = hitInfo.GetComponent<EnemyStats>();
+        if (enemy == null)
+            enemy = hitInfo.GetComponentInParent<EnemyStats>();
+
         if (enemy != null)
         {
+            EnemyController controller = enemy.GetComponent<EnemyController>();
+            if (controller == null)
+                controller = enemy.GetComponentInParent<EnemyController>();
+
+            if (controller != null)
+                controller.ApplyBoltKnockback(knockbackDuration, knockbackSpeed);
+
             enemy.takeDamage(damage);
         }
 

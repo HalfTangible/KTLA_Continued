@@ -89,6 +89,20 @@ public class LightFlash : MonoBehaviour
         RepelEnemiesInRadius();
     }
 
+    // Hit reaction: same burst and repel as the manual flash, but free and
+    // independent of the Right-click/Space cooldown so a panic flash is still available.
+    public void EmitAutomaticFlash()
+    {
+        if (player == null)
+            player = GetComponent<PlayerStats>();
+
+        if (GameplayFrozen())
+            return;
+
+        BeginFlashVisual();
+        RepelEnemiesInRadius();
+    }
+
     void RepelEnemiesInRadius()
     {
         EnemyController[] enemies = Object.FindObjectsByType<EnemyController>(FindObjectsSortMode.None);

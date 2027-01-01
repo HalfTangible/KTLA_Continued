@@ -17,8 +17,8 @@ public class EnemyController : MonoBehaviour
     public float recoilSpeed = 5.5f;
 
     [Header("Movement")]
-    [Tooltip("Arcade chase speed. Player base speed is 7, and low energy subtracts 3.")]
-    public float speed = 5.5f;
+    [Tooltip("Arcade chase speed. WaveManager ramps this from the wave 1 value up to the final-wave value. Player base speed is 7, and low energy subtracts 3.")]
+    public float speed = 3.5f;
 
     const float MaxPhysicsSpeed = 16f;
 
@@ -28,6 +28,8 @@ public class EnemyController : MonoBehaviour
     float recoilRemaining;
     float flashRepelRemaining;
     float flashKnockbackSpeed;
+    float boltKnockbackRemaining;
+    float boltKnockbackSpeed;
 
     void Reset()
     {
@@ -36,7 +38,7 @@ public class EnemyController : MonoBehaviour
         spawnGrace = 0.4f;
         recoilDuration = 0.22f;
         recoilSpeed = 5.5f;
-        speed = 5.5f;
+        speed = 3.5f;
     }
 
     void Awake()
@@ -56,10 +58,28 @@ public class EnemyController : MonoBehaviour
             player = GameObject.Find("Player");
     }
 
+    public void SetChaseSpeed(float chaseSpeed)
+    {
+        speed = Mathf.Max(0f, chaseSpeed);
+    }
+
     public void ApplyFlashRepel(float duration, float knockbackSpeed)
     {
         flashRepelRemaining = Mathf.Max(flashRepelRemaining, Mathf.Max(0f, duration));
         flashKnockbackSpeed = Mathf.Max(0f, knockbackSpeed);
+        recoilRemaining = 0f;
+        boltKnockbackRemaining = 0f;
+    }
+
+    // Smaller cousin of the flash repel. A bolt shoves this enemy away from
+    // the player so sustained fire can hold a lane without matching the burst.
+    public void ApplyBoltKnockback(float duration, float knockbackSpeed)
+    {
+        if (flashRepelRemaining > 0f)
+            return;
+
+        boltKnockbackRemaining = Mathf.Max(boltKnockbackRemaining, Mathf.Max(0f, duration));
+        boltKnockbackSpeed = Mathf.Max(0f, knockbackSpeed);
         recoilRemaining = 0f;
     }
 
@@ -76,6 +96,9 @@ public class EnemyController : MonoBehaviour
 
         if (flashRepelRemaining > 0f)
             flashRepelRemaining -= Time.deltaTime;
+
+        if (boltKnockbackRemaining > 0f)
+            boltKnockbackRemaining -= Time.deltaTime;
 
         ResolvePlayer();
         if (player != null)
@@ -109,11 +132,16 @@ public class EnemyController : MonoBehaviour
         float signedSpeed = 0f;
         Vector2 direction = towardPlayer;
 
-        // Flash knockback wins over chase, spawn grace, and post-hit recoil so
-        // the burst always opens a short pocket of space around the player.
+        // Flash knockback wins over bolt shove, chase, spawn grace, and
+        // post-hit recoil so the burst always opens a pocket around the player.
         if (flashRepelRemaining > 0f)
         {
             signedSpeed = flashKnockbackSpeed;
+            direction = awayFromPlayer;
+        }
+        else if (boltKnockbackRemaining > 0f)
+        {
+            signedSpeed = boltKnockbackSpeed;
             direction = awayFromPlayer;
         }
         else if (recoilRemaining > 0f)
@@ -166,7 +194,10 @@ public class EnemyController : MonoBehaviour
         if (playerStats == null)
             return;
 
-        if (spawnGraceRemaining > 0f || damageCooldownRemaining > 0f || flashRepelRemaining > 0f)
+        if (spawnGraceRemaining > 0f || damageCooldownRemaining > 0f || flashRepelRemaining > 0f || boltKnockbackRemaining > 0f)
+            return;
+
+        if (playerStats != null && playerStats.IsInvincible)
             return;
 
         playerStats.takeDamage(damage);

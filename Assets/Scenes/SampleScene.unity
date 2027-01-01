@@ -12138,6 +12138,9 @@ MonoBehaviour:
   speedPenalty: 3
   maxEnergy: 100
   gameOverScreen: {fileID: 1407025850}
+  hitInvincibilityDuration: 0.75
+  hitBlinkInterval: 0.08
+  hitBlinkAlpha: 0.28
 --- !u!114 &1642608182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12425,18 +12428,22 @@ MonoBehaviour:
   - {fileID: 1593807182}
   spawnRadius: 14
   startingEnemyCount: 3
-  enemiesPerWaveIncrease: 2
-  timeBetweenWaves: 2.5
-  spawnStagger: 0.2
+  enemiesPerWaveIncrease: 1
+  timeBetweenWaves: 4.5
+  spawnStagger: 1
+  maxConcurrentEnemies: 7
   maxWaves: 10
   currentScore: 0
   highScore: 0
+  enemySpeedWave1: 3.5
+  enemySpeedFinalWave: 5.5
   lightOrbPrefab: {fileID: 4817263901847263519, guid: e4cd0cee5c634f638ab967ec96994b19, type: 3}
   baseOrbEnergy: 30
   orbEnergyLostPerWave: 2
   minOrbEnergy: 12
   currentWave: 0
   enemiesAlive: 0
+  enemiesRemainingToSpawn: 0
   waveText: {fileID: 1165403390}
   enemiesLeftText: {fileID: 1353705899}
   scoreText: {fileID: 349653411}

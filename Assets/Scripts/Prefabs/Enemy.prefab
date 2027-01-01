@@ -312,4 +312,4 @@ MonoBehaviour:
   spawnGrace: 0.4
   recoilDuration: 0.22
   recoilSpeed: 5.5
-  speed: 5.5
+  speed: 3.5
