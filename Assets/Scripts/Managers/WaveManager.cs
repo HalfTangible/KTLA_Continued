@@ -12,13 +12,21 @@ public class WaveManager : MonoBehaviour
 
     [Header("Wave Settings")]
     public int startingEnemyCount = 3;
-    public int enemiesPerWaveIncrease = 2;
-    public float timeBetweenWaves = 2.5f;
-    public float spawnStagger = 0.2f;            // Small delay between each enemy spawn
+    public int enemiesPerWaveIncrease = 1;
+    public float timeBetweenWaves = 4.5f;
+    public float spawnStagger = 1f;              // Delay between each enemy spawn
+    [Tooltip("Most enemies that can be alive at once. Extra wave members wait until a slot opens.")]
+    public int maxConcurrentEnemies = 7;
     [Tooltip("Clearing this many waves wins. 0 or less means the run never ends.")]
     public int maxWaves = 10;
     public int currentScore = 0;
     public int highScore = 0;
+
+    [Header("Enemy Speed Ramp")]
+    [Tooltip("Chase speed on wave 1. Kept below the player's low-energy speed of 4.")]
+    public float enemySpeedWave1 = 3.5f;
+    [Tooltip("Chase speed on the final wave. Endless runs reach this by wave 10.")]
+    public float enemySpeedFinalWave = 5.5f;
 
     [Header("Light Orbs")]
     public GameObject lightOrbPrefab;
@@ -32,6 +40,7 @@ public class WaveManager : MonoBehaviour
     [Header("Runtime Info (Read Only)")]
     public int currentWave = 0;
     public int enemiesAlive = 0;
+    public int enemiesRemainingToSpawn = 0;
 
     [Header("UI References")]
     public TMPro.TextMeshProUGUI waveText;
@@ -133,7 +142,7 @@ public class WaveManager : MonoBehaviour
         }
 
         if (enemiesLeftText != null)
-            enemiesLeftText.text = "Enemies: " + enemiesAlive;
+            enemiesLeftText.text = "Enemies: " + EnemiesRemainingInWave();
 
         if (scoreText != null)
             scoreText.text = "Score: " + currentScore;
@@ -177,14 +186,14 @@ public class WaveManager : MonoBehaviour
     // Called by EnemyStats when an enemy dies
     public void OnEnemyDied()
     {
-        enemiesAlive--;
+        enemiesAlive = Mathf.Max(0, enemiesAlive - 1);
 
         UpdateUI();
 
         if (spawningStopped || HasWon)
             return;
 
-        if (enemiesAlive <= 0 && !isSpawning)
+        if (WaveCleared())
         {
             StartCoroutine(StartNextWave());
         }
@@ -194,6 +203,7 @@ public class WaveManager : MonoBehaviour
     {
         spawningStopped = true;
         isSpawning = false;
+        enemiesRemainingToSpawn = 0;
         StopAllCoroutines();
         UpdateUI();
     }
@@ -230,13 +240,14 @@ public class WaveManager : MonoBehaviour
         // The final wave is already cleared. Win instead of spawning another.
         if (maxWaves > 0 && currentWave >= maxWaves)
         {
-            if (enemiesAlive <= 0)
+            if (WaveCleared())
                 BeginVictory();
             yield break;
         }
 
         isSpawning = true;
         currentWave++;
+        enemiesRemainingToSpawn = EnemiesForWave(currentWave);
         UpdateUI();
 
         // Wait a moment before spawning
@@ -245,15 +256,40 @@ public class WaveManager : MonoBehaviour
         if (spawningStopped || HasWon)
             yield break;
 
-        int enemiesToSpawn = startingEnemyCount + (currentWave - 1) * enemiesPerWaveIncrease;
+        float nextSpawnTime = Time.time;
 
-        for (int i = 0; i < enemiesToSpawn; i++)
+        // Trickle the wave in: keep about spawnStagger between appearances, and
+        // never exceed the concurrent cap. A wave ends only after every member
+        // has spawned and died.
+        while (enemiesRemainingToSpawn > 0)
         {
             if (spawningStopped || HasWon)
                 yield break;
 
-            SpawnEnemy();
-            yield return new WaitForSeconds(spawnStagger);
+            // Pause, Game Over, and Victory freeze timeScale. Hold the trickle
+            // so a frozen clock cannot still drop another enemy into the arena.
+            if (Time.timeScale <= 0f || PauseMenu.BlocksGameplay)
+            {
+                yield return null;
+                continue;
+            }
+
+            bool atCap = maxConcurrentEnemies > 0 && enemiesAlive >= maxConcurrentEnemies;
+            if (atCap || Time.time < nextSpawnTime)
+            {
+                yield return null;
+                continue;
+            }
+
+            if (!SpawnEnemy())
+            {
+                yield return null;
+                continue;
+            }
+
+            enemiesRemainingToSpawn--;
+            nextSpawnTime = Time.time + Mathf.Max(0f, spawnStagger);
+            UpdateUI();
         }
 
         if (spawningStopped || HasWon)
@@ -261,9 +297,35 @@ public class WaveManager : MonoBehaviour
 
         isSpawning = false;
 
-        // Everything died before the stagger finished, so no later death will advance the run.
-        if (enemiesAlive <= 0)
+        // Everything died before the last spawn finished, so no later death will advance the run.
+        if (WaveCleared())
             StartCoroutine(StartNextWave());
+    }
+
+    int EnemiesForWave(int wave)
+    {
+        int count = startingEnemyCount + (Mathf.Max(1, wave) - 1) * enemiesPerWaveIncrease;
+        return Mathf.Max(0, count);
+    }
+
+    int EnemiesRemainingInWave()
+    {
+        return Mathf.Max(0, enemiesAlive) + Mathf.Max(0, enemiesRemainingToSpawn);
+    }
+
+    bool WaveCleared()
+    {
+        return enemiesAlive <= 0 && enemiesRemainingToSpawn <= 0 && !isSpawning;
+    }
+
+    public float EnemySpeedForWave(int wave)
+    {
+        int rampEndWave = maxWaves > 1 ? maxWaves : 10;
+        float t = 1f;
+        if (rampEndWave > 1)
+            t = Mathf.Clamp01((Mathf.Max(1, wave) - 1) / (float)(rampEndWave - 1));
+
+        return Mathf.Lerp(enemySpeedWave1, enemySpeedFinalWave, t);
     }
 
     public void BeginVictory()
@@ -325,13 +387,14 @@ public class WaveManager : MonoBehaviour
             body.velocity = Vector2.zero;
     }
 
-    void SpawnEnemy()
+    bool SpawnEnemy()
     {
         if (spawningStopped || HasWon)
-            return;
+            return false;
 
         Vector3 spawnPosition = GetSafeSpawnPosition();
-        if (spawnPosition == Vector3.zero) return; // failed to find a spot
+        if (spawnPosition == Vector3.zero)
+            return false; // failed to find a spot
 
         GameObject newEnemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
 
@@ -341,8 +404,13 @@ public class WaveManager : MonoBehaviour
             stats.waveManager = this;
         }
 
+        EnemyController controller = newEnemy.GetComponent<EnemyController>();
+        if (controller != null)
+            controller.SetChaseSpeed(EnemySpeedForWave(currentWave));
+
         enemiesAlive++;
         UpdateUI();
+        return true;
     }
 
     Vector3 GetSafeSpawnPosition()

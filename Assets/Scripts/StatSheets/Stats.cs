@@ -73,7 +73,7 @@ public class Stats : MonoBehaviour
         energy += amount;
     }
 
-    public void takeDamage(float amount)
+    public virtual void takeDamage(float amount)
     {
         currentHealth -= amount;
     }
