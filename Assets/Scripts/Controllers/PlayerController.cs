@@ -25,6 +25,11 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         player = GetComponent<PlayerStats>();
         mainCamera = Camera.main;
+
+        // SampleScene already has LightFlash on the Player. Add it if a play
+        // session starts from a scene that is missing the component.
+        if (GetComponent<LightFlash>() == null)
+            gameObject.AddComponent<LightFlash>();
     }
 
     void Update()
